@@ -3,6 +3,8 @@ from typing import ClassVar
 
 from readalign import normalize
 
+from .bare_string import refuse_bare_string
+
 
 class Elisions:
     """The full forms of each elided spelling a text prints, from the text's own data.
@@ -21,7 +23,9 @@ class Elisions:
     def __init__(self, full_forms: Mapping[str, Iterable[str]]) -> None:
         self._full_forms: dict[str, frozenset[str]] = {}
         for spelling, forms in full_forms.items():
-            self._full_forms[normalize(spelling)] = self.full_forms(spelling).union(map(normalize, forms))
+            self._full_forms[normalize(spelling)] = self.full_forms(spelling).union(
+                map(normalize, refuse_bare_string(forms, f"the full forms of {spelling!r}"))
+            )
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, Elisions) and self._full_forms == other._full_forms

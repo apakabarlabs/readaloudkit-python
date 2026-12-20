@@ -8,7 +8,7 @@ from .spoken_words import SpokenWords
 from .word_states import WordAttempt, WordCheck, WordReadingState
 from .word_tokenizer import WordTokenizer
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 __all__ = [
     "Elisions",
     "LineSegment",

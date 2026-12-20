@@ -1,11 +1,16 @@
 from dataclasses import dataclass
 
+from .bare_string import refuse_bare_string
+
 
 @dataclass(frozen=True)
 class Passage:
     """Printed lines in reading order, read as one continuous text."""
 
     lines: list[str]
+
+    def __post_init__(self) -> None:
+        refuse_bare_string(self.lines, "lines")
 
 
 @dataclass(frozen=True)

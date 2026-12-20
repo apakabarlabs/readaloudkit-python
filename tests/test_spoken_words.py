@@ -73,6 +73,18 @@ def test_the_tracker_credits_the_words_this_check_accepts() -> None:
     assert credited == sorted(word for index in checked.faithful for word in checked.matches[index].expected)
 
 
+def test_the_first_printed_word_follows_no_other_not_the_last_one() -> None:
+    checked = SpokenWords.check(
+        expected=["boat", "by", "shore"],
+        heard=["boats", "by", "shore"],
+        quirks=RecognizerQuirks({"boat": [RecognizerQuirks.Allowance("boats", after="shore")]}),
+        elisions=Elisions.none,
+        numerals=None,
+    )
+
+    assert checked.pairs == {1: 1, 2: 2}
+
+
 def test_pairs_name_the_first_heard_word_of_each_accepted_written_word() -> None:
     checked = SpokenWords.check(
         expected=["what", "ever", "love"],

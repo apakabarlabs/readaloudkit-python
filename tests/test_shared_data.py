@@ -22,12 +22,15 @@ SHARED = [
     "tracker_tests.yaml",
 ]
 LEFT_OUT = {
-    "alignment_tests.yaml": "reads word times published for a recording, which only a player follows",
-    "audio_tests.yaml": "draws a waveform and moves with playback, which stay on the phones",
+    "alignment_tests.yaml": (
+        "reads and matches word times published for a recording, which only a player follows; what its "
+        "decode cases say of encodings, escapes and types is tested on a hearing table in test_recognizer_quirks.py"
+    ),
+    "audio_tests.yaml": "draws a waveform and sets the loudness of playback, which stay on the phones",
     "layout_tests.yaml": "breaks lines to fit a screen, which stays on the phones",
     "progress_tests.yaml": "keeps where the pieces and stages of a drill stand, which stays on the phones",
     "served_alignment.json": "is the published document alignment_tests.yaml reads",
-    "timeline_tests.yaml": "follows a recorded narration word by word, which stays on the phones",
+    "timeline_tests.yaml": "adjusts the word times of a recording to its sound, which stays on the phones",
 }
 
 

@@ -5,6 +5,7 @@ from typing import ClassVar
 
 from readalign import normalize
 
+from .bare_string import refuse_bare_string
 from .characters import characters
 from .served_text import member, optional_member, parsed
 
@@ -57,7 +58,8 @@ class RecognizerQuirks:
         self._variants: dict[str, set[RecognizerQuirks.Allowance]] = {}
         for written, entries in allowances.items():
             self._variants.setdefault(normalize(written), set()).update(
-                self.Allowance(entry) if isinstance(entry, str) else entry for entry in entries
+                self.Allowance(entry) if isinstance(entry, str) else entry
+                for entry in refuse_bare_string(entries, f"the allowances of {written!r}")
             )
 
     @classmethod

@@ -476,3 +476,63 @@ corrections:
     quirks: {"alack": ["alac"]}
     heard: ""
     corrected: ""
+
+# Each gap pins the original starting indices, words and aligned pairs.
+# Pairs give the two half-open ranges as [printed start, end, heard start, end].
+# The test callback returns "accept", including deliberately invalid indices.
+fallbacks:
+  - name: "split a joined spelling after a faithful word"
+    line: "blue sea bird flies"
+    heard: "blue seaburd flies"
+    gaps:
+      - printed: 1
+        spoken: 1
+        expected: ["sea", "bird"]
+        heard: ["seaburd"]
+        matches: []
+        accept: [1, 2]
+    checks: [correct, correct, correct, correct]
+  - name: "a callback cannot credit another gap or a word with no sound"
+    line: "hello Helena and Marta today"
+    heard: "hello Elena and Maria"
+    gaps:
+      - printed: 1
+        spoken: 1
+        expected: ["Helena"]
+        heard: ["Elena"]
+        matches: [[1, 2, 1, 2]]
+        accept: [-1, 1, 3, 4, 5]
+      - printed: 3
+        spoken: 3
+        expected: ["Marta", "today"]
+        heard: ["Maria"]
+        matches: [[3, 4, 3, 4]]
+        accept: []
+    checks: [correct, correct, correct, close, wrong]
+  - name: "a missing word gets no callback"
+    line: "blue bird flies"
+    heard: "blue flies"
+    gaps: []
+    checks: [correct, wrong, correct]
+  - name: "strict success gets no callback"
+    line: "blue bird flies"
+    heard: "blue bird flies"
+    gaps: []
+    checks: [correct, correct, correct]
+  - name: "an extra spoken word shifts only the spoken indices"
+    line: "hello Helena"
+    heard: "well hello Elena"
+    gaps:
+      - printed: 1
+        spoken: 2
+        expected: ["Helena"]
+        heard: ["Elena"]
+        matches: [[1, 2, 2, 3]]
+        accept: [1]
+    checks: [correct, correct]
+  - name: "only the preceding printed word supplies context across a gap"
+    line: "beside a lake"
+    heard: "beside the lake"
+    quirks: {"a": [{heard: "the", after: "beside"}]}
+    gaps: []
+    checks: [correct, correct, correct]

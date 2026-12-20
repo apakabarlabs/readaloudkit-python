@@ -3,11 +3,11 @@ from dataclasses import dataclass
 
 from readalign import Numerals
 
+from .bare_string import refuse_bare_string
 from .elisions import Elisions
-from .faithfulness import CLOSE_SIMILARITY_THRESHOLD, is_faithful
-from .reading_fallback import ReadingFallback
+from .reading_fallback import ReadingFallback, fallback_checks
 from .recognizer_quirks import RecognizerQuirks
-from .spoken_words import SpokenWords
+from .spoken_words import CLOSE_SIMILARITY_THRESHOLD, SpokenWords, is_faithful
 from .word_states import WordAttempt, WordCheck, WordReadingState
 from .word_tokenizer import WordTokenizer
 
@@ -72,7 +72,7 @@ class SpokenLineTracker:
         numerals: Numerals | None,
         fallback: ReadingFallback | None = None,
     ) -> None:
-        words = [_spellings(line, tokenizer.word_ranges(line)) for line in lines]
+        words = [_spellings(line, tokenizer.word_ranges(line)) for line in refuse_bare_string(lines, "lines")]
         self.expected = [word for line in words for word in line]
         """The printed words, in the order printed."""
         self.line_lengths = [len(line) for line in words]
@@ -96,7 +96,7 @@ class SpokenLineTracker:
     @staticmethod
     def words_per_line(lines: Iterable[str], tokenizer: WordTokenizer) -> list[int]:
         """Count the spoken words in each line."""
-        return [len(tokenizer.word_ranges(line)) for line in lines]
+        return [len(tokenizer.word_ranges(line)) for line in refuse_bare_string(lines, "lines")]
 
     @staticmethod
     def line_word_states(
@@ -134,7 +134,7 @@ class SpokenLineTracker:
         if self._fallback is None or strict.is_complete:
             return strict
         return self.Progress(
-            self._fallback.checks(expected=self.expected, heard=said, elisions=self.elisions, first=checked)
+            fallback_checks(self._fallback, expected=self.expected, heard=said, elisions=self.elisions, first=checked)
         )
 
     def corrected(self, transcript: str) -> str:

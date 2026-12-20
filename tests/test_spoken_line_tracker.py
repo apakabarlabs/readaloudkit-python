@@ -13,7 +13,7 @@ from readaloudkit import (
 )
 from tests.corpus import SONNETS_MARKS, QuirkTable, each, elisions, load, quirks
 
-WRITTEN = load("tracker_tests.yaml", "tests", "corrections")
+WRITTEN = load("tracker_tests.yaml", "tests", "corrections", "fallbacks")
 QUATRAIN = [
     "From fairest creatures we desire increase,",
     "That thereby beauty's rose might never die,",
@@ -99,6 +99,30 @@ def test_answers_with_the_table_applied(case: CorrectionCase) -> None:
     )
 
     assert tracker.corrected(case.heard) == case.corrected
+
+
+def test_a_printed_word_heard_as_several_is_put_back_over_all_of_them() -> None:
+    tracker = SpokenLineTracker(
+        lines=["a long-liv’d lantern"],
+        quirks=RecognizerQuirks({"long-liv’d": ["longlived"]}),
+        elisions=Elisions.none,
+        tokenizer=WordTokenizer(SONNETS_MARKS),
+        numerals=None,
+    )
+
+    assert tracker.corrected("A long lived lantern!") == "A long-liv’d lantern!"
+
+
+def test_a_number_heard_in_figures_is_left_for_the_reader_s_check() -> None:
+    tracker = SpokenLineTracker(
+        lines=["twelve dollars at the quay"],
+        quirks=RecognizerQuirks({"quay": ["key"]}),
+        elisions=Elisions.none,
+        tokenizer=WordTokenizer(""),
+        numerals=Numerals("eng"),
+    )
+
+    assert tracker.corrected("$12 at the key") == "$12 at the quay"
 
 
 def test_the_states_come_back_apart_line_by_line() -> None:

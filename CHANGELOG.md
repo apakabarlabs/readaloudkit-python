@@ -4,9 +4,9 @@ ReadAloudKit for Python checks a reading aloud of a printed text against that te
 the printed lines and what a speech recogniser heard, it says which written words were
 said.
 
-## 0.7.0
+## 0.8.0
 
-The first release. It is numbered 0.7.0 because it behaves as version 0.7.0 of
+The first release. It is numbered 0.8.0 because it behaves as version 0.8.0 of
 [readaloudkit-swift](https://github.com/apakabarlabs/readaloudkit-swift), the library it is
 ported from.
 
@@ -21,16 +21,18 @@ ported from.
   `4.30`, are single words.
 - `RecognizerQuirks` lists the spellings one build of a recogniser returns for particular
   words, anywhere or only after a given word, and the letters it confuses. `decode` reads
-  such a list from JSON.
+  a list of such spellings from JSON.
 - `Elisions` lists the full forms of shortened spellings a text prints, such as `glimmered`
   for `glimmer’d`. Either form then counts as said.
 - A number counts as said whether it is written in words or in figures, when you pass the
   `Numerals` of the language from
   [readalign-python](https://github.com/apakabarlabs/readalign-python).
-- `ReadingFallback` compares an incomplete reading a second time by looser rules you
-  supply, and keeps every word already accepted.
+- `ReadingFallback` compares an incomplete reading a second time. It keeps every word
+  already accepted and asks a function of yours which printed words to credit in each gap
+  between them, so a word the recogniser split or several it joined can still count. A gap
+  in which nothing was heard earns nothing.
 - `SpokenWords.check` makes the same comparison on lists of words, without a tracker.
 
 Following a recorded narration, drawing a waveform, laying lines out on a screen and
-keeping the progress of a drill are not part of this package. They are in the Swift and
-Kotlin libraries.
+keeping how far a reader has come through an exercise are not part of this package. They
+are in the Swift and Kotlin libraries.

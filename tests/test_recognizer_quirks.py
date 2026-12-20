@@ -106,19 +106,59 @@ def test_an_allowance_is_kept_as_it_is_compared() -> None:
     assert (allowance.heard, allowance.after) == ("incense", "bring")
 
 
+def test_the_word_before_is_compared_as_every_spelling_is() -> None:
+    table = RecognizerQuirks({"pier": [RecognizerQuirks.Allowance("peer", after="wooden")]})
+
+    assert table.allows("peer", "pier", after="Wooden,")
+    assert not table.allows("peer", "pier", after="stone")
+
+
+def table(heard: str = "key", version: str = '"v1"', more: str = "") -> str:
+    return f'{{"build": "b", "version": {version}, {more}"words": {{"quay": [{{"heard": {heard}}}]}}}}'
+
+
 @pytest.mark.parametrize(
     "document",
     [
-        "",
-        '{"build": "b", "version": "v1", "words": {}, "size": NaN}',
-        '{"build": "b", "version": "v1", "words": {}, "notes": ["\\udc00"]}',
-        '{"build": "b", "version": "v1", "words": {}, "notes": "\\ud83d\\u0041"}',
+        pytest.param(table('"quai"').encode("utf-16-le"), id="UTF-16 without a byte order mark, little end first"),
+        pytest.param(table('"quai"').encode("utf-16-be"), id="UTF-16 without a byte order mark, big end first"),
+        pytest.param(table('"café"').encode("latin-1"), id="Latin-1"),
     ],
-    ids=["nothing", "not a number", "lone low surrogate", "lone high surrogate"],
 )
-def test_text_that_is_not_json_is_refused_even_in_a_field_nobody_reads(document: str) -> None:
+def test_a_table_in_another_encoding_is_refused_as_not_utf8(document: bytes) -> None:
+    with pytest.raises(NotUTF8Error):
+        RecognizerQuirks.decode(document, build="b")
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        pytest.param("", id="nothing"),
+        pytest.param(table('"key"', more='"size": NaN, '), id="a number JSON does not have"),
+        pytest.param(table('"key"', more='"note": "\\udc00", '), id="a lone surrogate in a field nobody reads"),
+        pytest.param(table('"key"', more='"note": ["\\ud83d\\u0041"], '), id="a lone high surrogate in a list"),
+        pytest.param(table('"k\tey"'), id="a tab written raw inside a string"),
+        pytest.param(table('"key"', version="1"), id="a version written as a number"),
+        pytest.param(table("null"), id="a heard spelling written as null"),
+        pytest.param('{"build": "b", "version": "v1"}', id="a table without its words"),
+    ],
+)
+def test_a_document_that_is_no_hearing_table_is_refused(document: str) -> None:
     with pytest.raises(MalformedDocumentError):
         RecognizerQuirks.decode(document.encode(), build="b")
+
+
+@pytest.mark.parametrize(
+    ("document", "heard"),
+    [
+        pytest.param(table('"\\ud835\\udd1e"'), "\U0001d51e", id="a surrogate pair is one character"),
+        pytest.param(table('"key"', more='"note": "\\\\ud800", '), "key", id="an escaped backslash escapes no more"),
+        pytest.param(table('"key"').replace(" ", "\t\n"), "key", id="tabs and line breaks between tokens"),
+        pytest.param(table('"key"', more='"speaker": {"name": "A"}, '), "key", id="an added field of another type"),
+    ],
+)
+def test_what_json_allows_is_read(document: str, heard: str) -> None:
+    assert RecognizerQuirks.decode(document.encode(), build="b").allows(heard, "quay")
 
 
 def test_nesting_too_deep_to_read_is_refused_as_any_other_text_that_cannot_be() -> None:
@@ -126,10 +166,3 @@ def test_nesting_too_deep_to_read_is_refused_as_any_other_text_that_cannot_be() 
 
     with pytest.raises(MalformedDocumentError):
         RecognizerQuirks.decode(b"[" * depth + b"]" * depth, build="b")
-
-
-@pytest.mark.parametrize("notes", ["\\ud83d\\udc4d", "\\\\ud800"], ids=["surrogate pair", "escaped backslash"])
-def test_an_escape_json_allows_is_read_past(notes: str) -> None:
-    document = f'{{"build": "b", "version": "v1", "words": {{}}, "notes": "{notes}"}}'
-
-    assert RecognizerQuirks.decode(document.encode(), build="b").is_empty

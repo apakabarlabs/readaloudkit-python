@@ -74,6 +74,16 @@ def test_cuts_a_passage_line_by_line() -> None:
     assert tokenizer.segments(Passage(lines)) == [tokenizer.line_segments(line) for line in lines]
 
 
+def test_an_interior_mark_of_several_code_points_needs_every_one_of_them_listed() -> None:
+    line = "sea-\u0308bird"
+
+    def spellings(interior_marks: str) -> list[str]:
+        return [line[found.start : found.stop] for found in WordTokenizer(interior_marks).word_ranges(line)]
+
+    assert spellings("\u0308-") == [line]
+    assert spellings("-") == ["sea", "bird"]
+
+
 def test_a_letter_by_unicode_is_a_letter_though_python_calls_it_a_symbol() -> None:
     line = "Ⓐ plan"
 
