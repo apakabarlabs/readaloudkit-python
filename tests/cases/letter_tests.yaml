@@ -1,0 +1,11 @@
+replacements: {á: a, é: e, í: i, ó: o, ú: u}
+queries:
+  - {written: "café", heard: "cafe", allowed: true}
+  - {written: "tu", heard: "TÚ", allowed: true}
+  - {written: "ÁRBOL", heard: "arbol", allowed: true}
+  - {written: "frío", heard: "frio", allowed: true}
+  - {written: "cancion", heard: "cancio\u0301n", allowed: true}
+  - {written: "año", heard: "ano", allowed: false}
+  - {written: "pingüino", heard: "pinguino", allowed: false}
+  - {written: "niña", heard: "nina", allowed: false}
+  - {written: "tú", heard: "su", allowed: false}
