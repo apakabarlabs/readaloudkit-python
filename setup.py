@@ -8,7 +8,7 @@ setup(
     packages=["readaloudkit"],
     package_data={"readaloudkit": ["py.typed"]},
     install_requires=[
-        "readalign @ git+https://github.com/apakabarlabs/readalign-python@v0.28.0",
+        "readalign @ git+https://github.com/apakabarlabs/readalign-python@v0.28.1",
         "regex>=2024.11.6",
     ],
     python_requires=">=3.10",

@@ -17,10 +17,6 @@ strict = true
 python_version = "3.10"
 files = ["readaloudkit", "tests", "test_readme.py"]
 
-[[tool.mypy.overrides]]
-module = "readalign.*"
-follow_untyped_imports = true
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
