@@ -1,0 +1,210 @@
+[![Tests](https://github.com/apakabarlabs/readaloudkit-python/actions/workflows/tests.yml/badge.svg)](https://github.com/apakabarlabs/readaloudkit-python/actions/workflows/tests.yml)
+[![Documentation](https://github.com/apakabarlabs/readaloudkit-python/actions/workflows/documentation.yml/badge.svg)](https://apakabarlabs.github.io/readaloudkit-python/readaloudkit.html)
+# readaloudkit-python
+
+Decides whether a person reading a printed text aloud said what is written.
+
+```python
+from readalign import Numerals
+from readaloudkit import Elisions, RecognizerQuirks, SpokenLineTracker, WordTokenizer
+
+tracker = SpokenLineTracker(
+    lines=["The lantern glimmer’d on the quay,", "and twelve boats came home."],
+    quirks=RecognizerQuirks({"quay": ["key"]}),
+    elisions=Elisions({"glimmer’d": ["glimmered"]}),
+    tokenizer=WordTokenizer("'’-"),
+    numerals=Numerals("eng"),
+)
+
+progress = tracker.progress("the lantern glimmered on the key and 12 boats came home")
+assert progress.is_complete
+
+progress = tracker.progress("the lantern glimmered on the key and 12 goats came")
+assert [attempt.word for attempt in tracker.attempts(progress) if attempt.check != "correct"] == ["boats", "home"]
+```
+
+A recogniser does not return the text that was read. It writes an old spelling in today's
+form, puts a word boundary in the wrong place, writes a number in figures, and now and
+then returns a different word for the same sound. What counts as having said a word is
+therefore a rule, not a comparison, and a rule kept in two places drifts apart.
+
+This is a Python port of [readaloudkit-swift](https://github.com/apakabarlabs/readaloudkit-swift),
+which leads, and it answers as that library does for every case both are tested on. It is
+built on [readalign-python](https://github.com/apakabarlabs/readalign-python), which lines
+the heard words up with the printed ones.
+
+## What it decides
+
+- **Whether a word was said.** `SpokenLineTracker.progress` gives every printed word one of
+  three results: `correct`, `close` for a near miss, `wrong` for a word nothing was heard
+  for. Case and punctuation do not count.
+- **What a recogniser is allowed to mishear.** `RecognizerQuirks` holds the spellings one
+  build of a recogniser is known to return for particular words.
+- **What an elided spelling stands for.** `Elisions` lists the full forms of spellings such
+  as `glimmer’d`.
+- **What to do with a reading that failed.** `ReadingFallback` compares it once more by
+  looser rules of your own.
+
+Nothing here knows a language or picks one for you. The marks a word may hold, the
+elisions, the hearing table and the numerals come from you, and none of them has a default.
+Pass `RecognizerQuirks.none`, `Elisions.none` or `numerals=None` where you have nothing to
+give. `Numerals` comes from readalign, and `readalign.language_codes()` lists the languages
+it describes.
+
+## Recogniser quirks
+
+A heard spelling can be allowed anywhere, or only after one printed word:
+
+```python
+from readaloudkit import RecognizerQuirks
+
+quirks = RecognizerQuirks(
+    {
+        "quay": ["key"],
+        "pier": [RecognizerQuirks.Allowance(heard="peer", after="wooden")],
+    }
+)
+
+assert quirks.allows("key", "quay")
+assert quirks.allows("peer", "pier", after="wooden")
+assert not quirks.allows("peer", "pier", after="stone")
+```
+
+`letter_replacements` makes letters interchangeable in every word, for a recogniser that
+drops accents:
+
+```python
+from readaloudkit import RecognizerQuirks
+
+quirks = RecognizerQuirks({}, letter_replacements={"é": "e", "ú": "u"})
+
+assert quirks.allows("cafe", "café")
+assert not quirks.allows("ano", "año")
+```
+
+`RecognizerQuirks.decode` reads a table published as JSON for one build, and refuses a
+table published for another:
+
+```python
+from readaloudkit import RecognizerQuirks
+
+published = b'{"build": "small-v2", "version": "1", "words": {"quay": [{"heard": "key"}]}}'
+
+assert RecognizerQuirks.decode(published, build="small-v2").allows("key", "quay")
+```
+
+It reads past a field it does not know, so a table may gain fields later. It cannot tell
+such a field from a misspelt one: an allowance whose `after` is misspelt is allowed after
+any word.
+
+## A transcript with the table applied
+
+`corrected` puts the printed spelling back wherever the quirks let another one stand for it
+and leaves the rest of the transcript as heard. A reader of the result then needs no table:
+
+```python
+from readaloudkit import Elisions, RecognizerQuirks, SpokenLineTracker, WordTokenizer
+
+tracker = SpokenLineTracker(
+    lines=["Meet me on the quay."],
+    quirks=RecognizerQuirks({"quay": ["key"]}),
+    elisions=Elisions.none,
+    tokenizer=WordTokenizer("'’-"),
+    numerals=None,
+)
+
+assert tracker.corrected("Meet me, on the key!") == "Meet me, on the quay!"
+```
+
+## A second pass over a failed reading
+
+With a `ReadingFallback`, a reading that is not complete is compared again. The pairs
+accepted at first stay, and only the gaps between them are lined up anew, with the
+fallback's own quirks and numerals. `accepts` then judges each pair still refused, given the
+index of the printed word and both spellings. A word nothing was heard for is never offered:
+
+```python
+from readaloudkit import Elisions, ReadingFallback, RecognizerQuirks, SpokenLineTracker, WordTokenizer
+
+names = {"Helena"}
+tracker = SpokenLineTracker(
+    lines=["Good morning, Helena"],
+    quirks=RecognizerQuirks.none,
+    elisions=Elisions.none,
+    tokenizer=WordTokenizer("'’-"),
+    numerals=None,
+    fallback=ReadingFallback(
+        quirks=RecognizerQuirks.none,
+        numerals=None,
+        accepts=lambda index, written, heard: written in names,
+    ),
+)
+
+assert tracker.progress("good morning Elena").is_complete
+assert not tracker.progress("good morning").is_complete
+```
+
+The fallback changes `progress` only; `corrected` stays as it was.
+
+## What differs from the Swift version
+
+Only the part that decides whether a text was read is here. These stay on phones, in
+[readaloudkit-swift](https://github.com/apakabarlabs/readaloudkit-swift) and
+[readaloudkit-kotlin](https://github.com/apakabarlabs/readaloudkit-kotlin):
+
+- following a recording: `NarrationAlignment`, `PublishedAlignment`, `NarrationTimeline`,
+  `PlaybackEnvelope` and the word times of `TranscriptAligner`;
+- drawing on a screen: `WaveformEnvelope` and `VerseLayoutPlanner`;
+- keeping the state of a drill: `PieceProgress` and `StageState`.
+
+What is here has the same names in snake case, except where Python needs another:
+
+- Offsets into a line are a `range` over the string, and `interior_marks` is a string of the
+  marks.
+- `SpokenLineTracker` always takes `lines`; one line is a list of one.
+- `WordTokenizer.segments` takes a passage, and `line_segments` takes one line.
+- `SpokenLineTracker.word_states` belongs to a tracker, and `line_word_states` is the form
+  that needs none.
+- Errors end in `Error`: `NotUTF8Error`, `RecognizerQuirks.WrongBuildError`, and
+  `MalformedDocumentError` in place of Swift's `DecodingError`.
+- Where a character ends and whether it is a letter follow the Unicode data of the
+  installed [regex](https://pypi.org/project/regex/) package. Two sides with Unicode data of
+  different ages can cut a character Unicode has since changed in different places.
+
+The shared cases are YAML files under
+[tests/cases](https://github.com/apakabarlabs/readaloudkit-python/tree/main/tests/cases),
+copied from readaloudkit-swift. A test compares each copy with the `main` branch there, and
+names every case file left out with the reason.
+
+## Install
+
+```
+pip install git+https://github.com/apakabarlabs/readaloudkit-python@v0.7.0
+```
+
+Not on PyPI, so it is installed from the tag. It needs Python 3.10 or later.
+
+The API is not settled before 1.0 and may change between minor versions.
+
+## Develop
+
+```bash
+make install-tools   # commentcensor, which checks the comments
+make install
+make build           # lint, types, tests, the API reference and the wheel
+make format
+make -C ../readaloudkit-swift sync-yaml   # after the cases change there
+```
+
+## Documentation
+
+The [API reference](https://apakabarlabs.github.io/readaloudkit-python/readaloudkit.html)
+is generated from the public API on every push to `main`.
+
+## Lines of Code
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/apakabarlabs/readaloudkit-python/main/.github/loc-history-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/apakabarlabs/readaloudkit-python/main/.github/loc-history-light.svg">
+  <img alt="Lines of Code graph" src="https://raw.githubusercontent.com/apakabarlabs/readaloudkit-python/main/.github/loc-history-light.svg">
+</picture>

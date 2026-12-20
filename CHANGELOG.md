@@ -1,0 +1,36 @@
+# Changelog
+
+ReadAloudKit for Python checks a reading aloud of a printed text against that text: given
+the printed lines and what a speech recogniser heard, it says which written words were
+said.
+
+## 0.7.0
+
+The first release. It is numbered 0.7.0 because it behaves as version 0.7.0 of
+[readaloudkit-swift](https://github.com/apakabarlabs/readaloudkit-swift), the library it is
+ported from.
+
+### Added
+
+- `SpokenLineTracker` checks a whole transcript against one or more printed lines.
+  `progress` gives each printed word a result: `correct`, `close` for a near miss, or
+  `wrong`. `corrected` returns the transcript with the recogniser's known mishearings
+  replaced by the printed words.
+- `WordTokenizer` cuts a line into the words a reader says. You name the marks a word may
+  hold, such as an apostrophe or a hyphen. Numbers with their signs, such as `$12` or
+  `4.30`, are single words.
+- `RecognizerQuirks` lists the spellings one build of a recogniser returns for particular
+  words, anywhere or only after a given word, and the letters it confuses. `decode` reads
+  such a list from JSON.
+- `Elisions` lists the full forms of shortened spellings a text prints, such as `glimmered`
+  for `glimmer’d`. Either form then counts as said.
+- A number counts as said whether it is written in words or in figures, when you pass the
+  `Numerals` of the language from
+  [readalign-python](https://github.com/apakabarlabs/readalign-python).
+- `ReadingFallback` compares an incomplete reading a second time by looser rules you
+  supply, and keeps every word already accepted.
+- `SpokenWords.check` makes the same comparison on lists of words, without a tracker.
+
+Following a recorded narration, drawing a waveform, laying lines out on a screen and
+keeping the progress of a drill are not part of this package. They are in the Swift and
+Kotlin libraries.
