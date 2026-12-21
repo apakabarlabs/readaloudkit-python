@@ -4,7 +4,7 @@ from setuptools import setup
 
 setup(
     name="readaloudkit",
-    version="0.8.2",
+    version="0.8.3",
     packages=["readaloudkit"],
     package_data={"readaloudkit": ["py.typed"]},
     install_requires=[

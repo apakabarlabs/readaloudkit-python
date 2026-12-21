@@ -20,6 +20,24 @@ def test_matching_repeated_words_does_not_normalize_every_candidate_pair() -> No
         assert normalized.call_args_list.count(call("quayquay")) == 1
 
 
+def test_long_joined_spellings_do_not_fill_the_cache() -> None:
+    first, second = "quay" * 750, "port" * 750
+    table = RecognizerQuirks({"quay": ["key"]})
+    with (
+        patch("readaloudkit.spoken_words.pair", return_value=[]) as align,
+        patch("readaloudkit.spoken_words.normalize", wraps=normalize) as normalized,
+    ):
+        SpokenWords.check(expected=["quay"], heard=["key"], quirks=table, elisions=Elisions.none, numerals=None)
+        equivalent = align.call_args.args[3]
+        for _ in range(2):
+            assert not equivalent(first, "key", None)
+            assert not equivalent(second, "key", None)
+            assert equivalent("quay", "key", None)
+    assert normalized.call_args_list.count(call(first)) == 1
+    assert normalized.call_args_list.count(call(second)) == 2
+    assert normalized.call_args_list.count(call("key")) == 1
+
+
 def test_overridden_allowances_still_pair_unlike_words() -> None:
     class Table(RecognizerQuirks):
         def allows(self, heard: str, written: str, after: str | None = None) -> bool:

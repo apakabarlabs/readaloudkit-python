@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from functools import cache
 
 from readalign import Numerals, WordMatch, normalize, pair
 
@@ -116,7 +115,20 @@ def _checked(
     refuse_bare_string(expected, "expected")
     refuse_bare_string(heard, "heard")
 
-    normalized = cache(normalize)
+    spellings: dict[str, str] = {}
+    remaining = 8192
+
+    def normalized(word: str) -> str:
+        nonlocal remaining
+        if word in spellings:
+            return spellings[word]
+        result = normalize(word)
+        size = len(word) + len(result)
+        if size <= remaining:
+            remaining -= size
+            spellings[word] = result
+        return result
+
     standard_tables = type(quirks) is RecognizerQuirks and type(elisions) is Elisions
 
     def equivalent(written: str, said: str, before: str | None) -> bool:

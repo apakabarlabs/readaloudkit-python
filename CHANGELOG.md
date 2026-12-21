@@ -4,6 +4,14 @@ ReadAloudKit for Python checks a reading aloud of a printed text against that te
 the printed lines and what a speech recogniser heard, it says which written words were
 said.
 
+## 0.8.3
+
+### Changed
+
+- ReadAloudKit limits how much text it keeps when trying many ways to join
+  words in a single reading. Matches and scores stay the same. You can keep
+  your existing code and hearing tables.
+
 ## 0.8.2
 
 ### Changed
