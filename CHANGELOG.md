@@ -4,6 +4,14 @@ ReadAloudKit for Python checks a reading aloud of a printed text against that te
 the printed lines and what a speech recogniser heard, it says which written words were
 said.
 
+## 0.8.2
+
+### Changed
+
+- When matching a transcript against printed text, ReadAloudKit now reuses each
+  normalized spelling across candidate pairs in that reading. The cache lasts
+  for one alignment. You can keep your existing code and hearing tables.
+
 ## 0.8.1
 
 ### Changed

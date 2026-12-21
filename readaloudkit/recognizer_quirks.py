@@ -99,16 +99,20 @@ class RecognizerQuirks:
 
     def allows(self, heard: str, written: str, after: str | None = None) -> bool:
         """Tell whether `heard` is allowed for `written`, printed right after `after`."""
-        printed, said = normalize(written), normalize(heard)
+        return self._allows_normalized(normalize(heard), normalize(written), _normalized(after))
+
+    def _allows_normalized(self, said: str, printed: str, preceding: str | None) -> bool:
         if printed != said and self._replacing_letters(printed) == self._replacing_letters(said):
             return True
-        preceding = _normalized(after)
+        if printed not in self._variants:
+            return False
         return any(
-            allowance.heard == said and allowance.after in (None, preceding)
-            for allowance in self._variants.get(printed, ())
+            allowance.heard == said and allowance.after in (None, preceding) for allowance in self._variants[printed]
         )
 
     def _replacing_letters(self, word: str) -> str:
+        if not self._letter_replacements:
+            return unicodedata.normalize("NFC", word)
         replaced = "".join(self._letter_replacements.get(letter, letter) for letter in characters(word))
         return unicodedata.normalize("NFC", replaced)
 

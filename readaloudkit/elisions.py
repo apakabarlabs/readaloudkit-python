@@ -34,5 +34,8 @@ class Elisions:
         """Return the normalized full forms given for `written`; empty if none are."""
         return self._full_forms.get(normalize(written), frozenset())
 
+    def _allows_normalized(self, said: str, printed: str) -> bool:
+        return said in self._full_forms.get(printed, ())
+
 
 Elisions.none = Elisions({})

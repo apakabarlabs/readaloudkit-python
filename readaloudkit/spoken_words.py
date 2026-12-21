@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from functools import cache
 
 from readalign import Numerals, WordMatch, normalize, pair
 
@@ -115,9 +116,17 @@ def _checked(
     refuse_bare_string(expected, "expected")
     refuse_bare_string(heard, "heard")
 
+    normalized = cache(normalize)
+    standard_tables = type(quirks) is RecognizerQuirks and type(elisions) is Elisions
+
     def equivalent(written: str, said: str, before: str | None) -> bool:
         after = preceding if before is None else before
-        return quirks.allows(said, written, after=after) or normalize(said) in elisions.full_forms(written)
+        if not standard_tables:
+            return quirks.allows(said, written, after=after) or normalized(said) in elisions.full_forms(written)
+        printed, heard_word = normalized(written), normalized(said)
+        return elisions._allows_normalized(heard_word, printed) or quirks._allows_normalized(
+            heard_word, printed, normalized(after) if after is not None else None
+        )
 
     matches = pair(expected, heard, CLOSE_SIMILARITY_THRESHOLD, equivalent, numerals)
     faithful: set[int] = set()

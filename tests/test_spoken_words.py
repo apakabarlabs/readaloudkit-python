@@ -1,9 +1,37 @@
 from dataclasses import dataclass
+from unittest.mock import call, patch
+
+from readalign import normalize
 
 from readaloudkit import Elisions, RecognizerQuirks, SpokenLineTracker, SpokenWords, WordCheck, WordTokenizer
 from tests.corpus import SONNETS_MARKS, QuirkTable, each, elisions, load, quirks
 
 WRITTEN = load("spoken_words_tests.yaml", "tests", "faithful")
+
+
+def test_matching_repeated_words_does_not_normalize_every_candidate_pair() -> None:
+    table = RecognizerQuirks({"quay": ["key"]})
+    for _ in range(2):
+        with patch("readaloudkit.spoken_words.normalize", wraps=normalize) as normalized:
+            checked = SpokenWords.check(
+                expected=["quay"] * 8, heard=["key"] * 8, quirks=table, elisions=Elisions.none, numerals=None
+            )
+        assert checked.pairs == {index: index for index in range(8)}
+        assert normalized.call_args_list.count(call("quayquay")) == 1
+
+
+def test_overridden_allowances_still_pair_unlike_words() -> None:
+    class Table(RecognizerQuirks):
+        def allows(self, heard: str, written: str, after: str | None = None) -> bool:
+            return (heard, written) == ("key", "quay")
+
+    class Forms(Elisions):
+        def full_forms(self, written: str) -> frozenset[str]:
+            return frozenset({"key"}) if written == "quay" else frozenset()
+
+    for table, forms in ((Table({}), Elisions.none), (RecognizerQuirks.none, Forms({}))):
+        checked = SpokenWords.check(expected=["quay"], heard=["key"], quirks=table, elisions=forms, numerals=None)
+        assert checked.pairs == {0: 0}
 
 
 @dataclass(frozen=True)
