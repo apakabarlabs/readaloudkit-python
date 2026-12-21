@@ -4,6 +4,17 @@ ReadAloudKit for Python checks a reading aloud of a printed text against that te
 the printed lines and what a speech recogniser heard, it says which written words were
 said.
 
+## 0.8.1
+
+### Changed
+
+- ReadAloudKit now uses readalign 0.32.0 to match spoken words to printed words.
+  Projects that already use that version can install ReadAloudKit alongside it.
+  If you pin readalign separately, use
+  `git+https://github.com/apakabarlabs/readalign-python.git@v0.32.0`
+  in your requirements file so pip sees the same Git URL and tag.
+  The rules for judging a reading are unchanged.
+
 ## 0.8.0
 
 The first release. It is numbered 0.8.0 because it gives the same answers as version
