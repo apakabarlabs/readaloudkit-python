@@ -81,6 +81,24 @@ tests:
       - {expected: [0, 2], heard: [0, 1]}
     faithful: [0]
 
+  - name: "a patch after nothing accepts the first word of a take"
+    expected: ["To", "be"]
+    heard: ["into", "be"]
+    quirks: {"to": [{heard: "into", after: ""}]}
+    matches:
+      - {expected: [0, 1], heard: [0, 1]}
+      - {expected: [1, 2], heard: [1, 2]}
+    faithful: [0, 1]
+
+  - name: "a patch after nothing does not accept the same word inside the take"
+    expected: ["not", "to", "be"]
+    heard: ["not", "into", "be"]
+    quirks: {"to": [{heard: "into", after: ""}]}
+    matches:
+      - {expected: [0, 1], heard: [0, 1]}
+      - {expected: [2, 3], heard: [2, 3]}
+    faithful: [0, 1]
+
 faithful:
   - {name: "a word said as written is faithful whatever the work lists", heard: "Time", written: "time", faithful: true}
   - {name: "a word without an apostrophe is only itself", heard: "time", written: "times", faithful: false}

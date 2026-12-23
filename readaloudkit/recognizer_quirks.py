@@ -17,8 +17,10 @@ class RecognizerQuirks:
     of pronunciation or of a language.
 
     `allowances` maps a written spelling to the heard spellings that count as it, each a
-    string, or an `Allowance` where it counts only after one printed word. Spellings are
-    normalized, and written spellings that normalize alike are merged into one.
+    string, or an `Allowance` where it counts only after one printed word. An `Allowance`
+    with an empty `after` counts only at the start of a check, where no printed word comes
+    before: a take graded on its own begins there wherever it stands in the work. Spellings
+    are normalized, and written spellings that normalize alike are merged into one.
 
     `letter_replacements` maps a lowercase letter to the one it is compared as, on both
     sides: with `{"é": "e"}` a heard `cafe` counts as `café`, and the other way round.
@@ -26,7 +28,10 @@ class RecognizerQuirks:
 
     @dataclass(frozen=True)
     class Allowance:
-        """One permitted heard spelling, and the printed word it must follow, if any."""
+        """One permitted heard spelling, and the printed word it must follow, if any.
+
+        `after` is `None` for any printed word before, and empty for none.
+        """
 
         heard: str
         after: str | None = None
@@ -74,6 +79,10 @@ class RecognizerQuirks:
         an allowance whose `after` is misspelt is allowed after any word. Which value a
         key repeated within one object keeps is not promised.
 
+        An empty `after` holds only at the start of a check. A version that reads it as a
+        word compares it with the word before and finds no match anywhere, so a table may
+        serve it to versions that predate it: they lose the allowance, but never widen it.
+
         Raises `NotUTF8Error` for text in another encoding, `MalformedDocumentError` for
         another shape, and `WrongBuildError` for a table published for another build.
         """
@@ -98,7 +107,10 @@ class RecognizerQuirks:
         return not self._variants and not self._letter_replacements
 
     def allows(self, heard: str, written: str, after: str | None = None) -> bool:
-        """Tell whether `heard` is allowed for `written`, printed right after `after`."""
+        """Tell whether `heard` is allowed for `written`, printed right after `after`.
+
+        `after` is `None` when no printed word comes before `written`.
+        """
         return self._allows_normalized(normalize(heard), normalize(written), _normalized(after))
 
     def _allows_normalized(self, said: str, printed: str, preceding: str | None) -> bool:
@@ -106,8 +118,9 @@ class RecognizerQuirks:
             return True
         if printed not in self._variants:
             return False
+        before = "" if preceding is None else preceding
         return any(
-            allowance.heard == said and allowance.after in (None, preceding) for allowance in self._variants[printed]
+            allowance.heard == said and allowance.after in (None, before) for allowance in self._variants[printed]
         )
 
     def _replacing_letters(self, word: str) -> str:

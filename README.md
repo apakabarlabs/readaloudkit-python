@@ -97,6 +97,22 @@ It reads past a field it does not know, so a table may gain fields later. It can
 such a field from a misspelt one: an allowance whose `after` is misspelt is allowed after
 any word.
 
+An empty `after` limits an allowance to the start of a check, where no printed word comes
+before: the first word of a take graded on its own, wherever the take stands in the work.
+
+```python
+from readaloudkit import RecognizerQuirks
+
+quirks = RecognizerQuirks({"to": [RecognizerQuirks.Allowance(heard="into", after="")]})
+
+assert quirks.allows("into", "To")
+assert not quirks.allows("into", "to", after="given")
+```
+
+A version older than 0.9 reads it as a word, compares it with the word before and never
+finds it, so it loses the allowance rather than widening it to every occurrence of the
+word.
+
 ## A transcript with the table applied
 
 `corrected` puts the printed spelling back wherever the quirks let another one stand for it
@@ -192,7 +208,7 @@ names every case file left out with the reason.
 ## Install
 
 ```
-pip install git+https://github.com/apakabarlabs/readaloudkit-python@v0.8.3
+pip install git+https://github.com/apakabarlabs/readaloudkit-python@v0.9.0
 ```
 
 Not on PyPI, so it is installed from the tag. It needs Python 3.10 or later.

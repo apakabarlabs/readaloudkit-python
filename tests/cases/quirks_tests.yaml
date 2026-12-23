@@ -11,7 +11,8 @@
 # `malformed`, while a field it does not know is read past, since a build in a store
 # cannot learn a field the server adds later. Otherwise `empty` says whether any
 # substitution is allowed, and each query asks whether `heard` is allowed for
-# `written`, after `after` if given.
+# `written`, after `after` if given and at the start of a check if not. An empty
+# `after` in an allowance limits it to that start.
 tests:
   - name: "a build's hearing table is read as it is served"
     served: "served_hearing.json"
@@ -153,3 +154,20 @@ tests:
       - {heard: "whatever", written: "Whate’er", allowed: true}
       - {heard: "whater", written: "whate’er", allowed: true}
       - {heard: "whenever", written: "whate’er", allowed: false}
+
+  - name: "an allowance after nothing holds at the start of a check and after no word"
+    allowances:
+      "To": [{heard: "into", after: ""}]
+    empty: false
+    queries:
+      - {heard: "into", written: "To", allowed: true}
+      - {heard: "into", written: "to", after: "given", allowed: false}
+      - {heard: "into", written: "to", after: "and", allowed: false}
+
+  - name: "an allowance served after nothing holds at the start of a check and after no word"
+    table: '{"build": "parakeet", "version": "v1", "words": {"Then": [{"heard": "than", "after": ""}]}}'
+    build: "parakeet"
+    empty: false
+    queries:
+      - {heard: "than", written: "Then", allowed: true}
+      - {heard: "than", written: "then", after: "dying", allowed: false}
