@@ -208,7 +208,7 @@ names every case file left out with the reason.
 ## Install
 
 ```
-pip install git+https://github.com/apakabarlabs/readaloudkit-python@v0.9.0
+pip install git+https://github.com/apakabarlabs/readaloudkit-python@v0.10.0
 ```
 
 Not on PyPI, so it is installed from the tag. It needs Python 3.10 or later.

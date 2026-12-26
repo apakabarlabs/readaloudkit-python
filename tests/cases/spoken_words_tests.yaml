@@ -2,8 +2,9 @@
 #
 # `matches` is every pair the aligner made, in order, each as half-open `[lower, upper)`
 # ranges of expected and heard word indices; `faithful` is the set of match indices
-# accepted. `quirks` maps a written word to heard spellings. `elisions` maps an elided
-# spelling the work prints to the full forms it may stand for; none when absent.
+# accepted. `quirks` maps a written word, or several compared without spaces, to heard
+# spellings. `elisions` maps an elided spelling the work prints to the full forms it may
+# stand for; none when absent.
 #
 # `faithful` cases ask whether `heard` faithfully represents `written` given the
 # work's `elisions`.
@@ -98,6 +99,22 @@ tests:
       - {expected: [0, 1], heard: [0, 1]}
       - {expected: [2, 3], heard: [2, 3]}
     faithful: [0, 1]
+
+  - name: "a patched spelling with a figure accepts the two words it is written for"
+    expected: ["fall", "for", "it"]
+    heard: ["fall4", "it"]
+    quirks: {"fall for": ["fall4"]}
+    matches:
+      - {expected: [0, 2], heard: [0, 1]}
+      - {expected: [2, 3], heard: [1, 2]}
+    faithful: [0, 1]
+
+  - name: "without the table a spelling with a figure is not put together with two words"
+    expected: ["fall", "for", "it"]
+    heard: ["fall4", "it"]
+    matches:
+      - {expected: [2, 3], heard: [1, 2]}
+    faithful: [0]
 
 faithful:
   - {name: "a word said as written is faithful whatever the work lists", heard: "Time", written: "time", faithful: true}

@@ -4,11 +4,11 @@ from setuptools import setup
 
 setup(
     name="readaloudkit",
-    version="0.9.0",
+    version="0.10.0",
     packages=["readaloudkit"],
     package_data={"readaloudkit": ["py.typed"]},
     install_requires=[
-        "readalign @ git+https://github.com/apakabarlabs/readalign-python.git@v0.32.0",
+        "readalign @ git+https://github.com/apakabarlabs/readalign-python.git@v0.33.0",
         "regex>=2024.11.6",
     ],
     python_requires=">=3.10",

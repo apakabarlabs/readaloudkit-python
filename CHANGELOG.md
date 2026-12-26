@@ -4,6 +4,21 @@ ReadAloudKit for Python checks a reading aloud of a printed text against that te
 the printed lines and what a speech recogniser heard, it says which written words were
 said.
 
+## 0.10.0
+
+### Fixed
+
+- A hearing table may vouch for a spelling with a figure that stands for two written
+  words, such as `fall4` for "fall for": both words are now accepted. This needs
+  readalign 0.33.0, which this version requires.
+
+### Upgrading
+
+- No code changes. Hearing tables need no change. A project that also pins readalign
+  itself moves that pin to the same URL and tag,
+  `readalign @ git+https://github.com/apakabarlabs/readalign-python.git@v0.33.0`, or pip
+  reports a conflict.
+
 ## 0.9.0
 
 ### Added
