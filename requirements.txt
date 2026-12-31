@@ -2,7 +2,7 @@ PyYAML==6.0.5
 pytest==9.2.0
 ruff==0.17.8
 mypy==2.5.0
-types-PyYAML==6.0.12.20261220
+types-PyYAML==6.0.12.20261226
 types-regex==2026.12.23.20261224
 build==1.6.1
 pdoc==16.0.0
