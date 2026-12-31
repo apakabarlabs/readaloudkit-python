@@ -4,6 +4,19 @@ ReadAloudKit for Python checks a reading aloud of a printed text against that te
 the printed lines and what a speech recogniser heard, it says which written words were
 said.
 
+## 0.10.1
+
+### Changed
+
+- Requires readalign 0.34.0, so a project can take it together with this package. That
+  release only adds `Framing`; nothing here changes.
+
+### Upgrading
+
+- No code changes. A project that also pins readalign itself moves that pin to
+  `readalign @ git+https://github.com/apakabarlabs/readalign-python.git@v0.34.0`, or pip
+  reports a conflict.
+
 ## 0.10.0
 
 ### Fixed
